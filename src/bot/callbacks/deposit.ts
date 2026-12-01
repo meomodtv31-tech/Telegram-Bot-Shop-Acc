@@ -58,7 +58,7 @@ export async function handleDepositMenu(
     '',
     `💡 Tối thiểu: <b>${formatCurrency(minAmount)}</b>`,
     '📝 Gõ /huy để huỷ giao dịch',
-  ].join('\n')
+  ].join('\\n')
 
   // Build grid 2×4 inline keyboard
   const rows: { text: string; callback_data: string }[][] = []
@@ -158,7 +158,7 @@ export async function handleDepositAmount(
         '',
         `✅ Đã tạo yêu cầu nạp <b>${formatCurrency(amount)}</b>.`,
         '👇 Quét mã QR bên dưới để chuyển khoản.',
-      ].join('\n'),
+      ].join('\\n'),
       { parse_mode: 'HTML' }
     )
   }
@@ -166,7 +166,7 @@ export async function handleDepositAmount(
   // Thông tin ngân hàng: DB (system_config) ưu tiên, fallback env Worker.
   const bank = await resolveBankConfig(db, env)
 
-  // Generate VietQR URL
+  // Generate VietQR URL — giữ nguyên tài khoản và chủ tài khoản đang cấu hình.
   const qrUrl = generateVietQRUrl({
     bankId: bank.bankName,
     accountNo: bank.bankAccount,
@@ -175,34 +175,30 @@ export async function handleDepositAmount(
     description: transferCode,
   })
 
-  // Send QR code image
-  await sendPhoto(botToken, chatId, qrUrl, {
-    caption: '📱 Quét mã QR để chuyển khoản',
-    parse_mode: 'HTML',
-  })
-
-  // Send transfer details
+  // Thông tin nạp tiền được đặt ngay dưới ảnh QR trong cùng một tin nhắn.
+  // Telegram giới hạn caption ảnh ở 1024 ký tự; nội dung này được giữ gọn.
   const detailText = [
-    '💸 <b>Thông tin chuyển khoản</b>',
-    '',
+    '💳 <b>THÔNG TIN NẠP TIỀN (VNĐ)</b>',
+    '━━━━━━━━━━━━━━━━━━',
     `🏦 Ngân hàng: <b>${escapeHtml(bank.bankName)}</b>`,
-    `💳 Số TK: <code>${escapeHtml(bank.bankAccount)}</code>`,
-    `👤 Chủ TK: <b>${escapeHtml(bank.bankOwner)}</b>`,
-    `💰 Số tiền: <b>${formatCurrency(amount)}</b>`,
-    `📝 Nội dung CK: <code>${transferCode}</code>`,
+    `💳 Số tài khoản: <code>${escapeHtml(bank.bankAccount)}</code>`,
+    `🛡 Chủ tài khoản: <b>${escapeHtml(bank.bankOwner)}</b>`,
+    `💵 Số tiền nạp: <b>${formatCurrency(amount)}</b>`,
+    `📋 Nội dung chuyển khoản:`,
+    `↳ <code>${escapeHtml(transferCode)}</code>`,
     '',
-    '⚠️ <b>QUAN TRỌNG: Gõ đúng y chang nội dung CK!</b>',
+    '⏳ Thời hạn thanh toán: <b>15 phút</b>',
     '',
-    '⚠️ Sai nội dung hoặc sai số tiền → không tự duyệt được.',
-    '🤖 Hệ thống tự động duyệt khi CK đúng nội dung (1-3 phút).',
-    'Không cần liên hệ admin.',
-  ].join('\n')
+    '⚠️ <i>Vui lòng quét mã QR hoặc chuyển khoản đúng số tiền và nội dung. Hệ thống sẽ tự động cộng số dư sau khi xác nhận thanh toán.</i>',
+  ].join('\\n')
 
   const cancelKeyboard = buildInlineKeyboard([
     [{ text: '❌ Huỷ giao dịch', callback_data: 'dep:cancel' }],
   ])
 
-  await sendMessage(botToken, chatId, detailText, {
+  // Gộp QR + thông tin chuyển khoản vào một tin nhắn theo giao diện mẫu.
+  await sendPhoto(botToken, chatId, qrUrl, {
+    caption: detailText,
     parse_mode: 'HTML',
     reply_markup: cancelKeyboard,
   })
@@ -265,7 +261,7 @@ export async function handleDepositCancel(
     `📝 Mã CK: <code>${pendingDeposit.transfer_code}</code>`,
     '',
     '📌 Gõ /start để quay về menu chính.',
-  ].join('\n')
+  ].join('\\n')
 
   await editOrSendMessage(botToken, chatId, messageId, text, {
     parse_mode: 'HTML',
