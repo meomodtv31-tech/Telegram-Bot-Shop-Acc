@@ -166,7 +166,7 @@ export async function handleDepositAmount(
   // Thông tin ngân hàng: DB (system_config) ưu tiên, fallback env Worker.
   const bank = await resolveBankConfig(db, env)
 
-  // Generate VietQR URL — giữ nguyên tài khoản và chủ tài khoản đang cấu hình.
+  // Generate VietQR URL
   const qrUrl = generateVietQRUrl({
     bankId: bank.bankName,
     accountNo: bank.bankAccount,
@@ -175,30 +175,34 @@ export async function handleDepositAmount(
     description: transferCode,
   })
 
-  // Thông tin nạp tiền được đặt ngay dưới ảnh QR trong cùng một tin nhắn.
-  // Telegram giới hạn caption ảnh ở 1024 ký tự; nội dung này được giữ gọn.
+  // Send QR code image
+  await sendPhoto(botToken, chatId, qrUrl, {
+    caption: '📱 Quét mã QR để chuyển khoản',
+    parse_mode: 'HTML',
+  })
+
+  // Send transfer details
   const detailText = [
-    '💳 <b>THÔNG TIN NẠP TIỀN (VNĐ)</b>',
-    '━━━━━━━━━━━━━━━━━━',
+    '💸 <b>Thông tin chuyển khoản</b>',
+    '',
     `🏦 Ngân hàng: <b>${escapeHtml(bank.bankName)}</b>`,
-    `💳 Số tài khoản: <code>${escapeHtml(bank.bankAccount)}</code>`,
-    `🛡 Chủ tài khoản: <b>${escapeHtml(bank.bankOwner)}</b>`,
-    `💵 Số tiền nạp: <b>${formatCurrency(amount)}</b>`,
-    `📋 Nội dung chuyển khoản:`,
-    `↳ <code>${escapeHtml(transferCode)}</code>`,
+    `💳 Số TK: <code>${escapeHtml(bank.bankAccount)}</code>`,
+    `👤 Chủ TK: <b>${escapeHtml(bank.bankOwner)}</b>`,
+    `💰 Số tiền: <b>${formatCurrency(amount)}</b>`,
+    `📝 Nội dung CK: <code>${transferCode}</code>`,
     '',
-    '⏳ Thời hạn thanh toán: <b>15 phút</b>',
+    '⚠️ <b>QUAN TRỌNG: Gõ đúng y chang nội dung CK!</b>',
     '',
-    '⚠️ <i>Vui lòng quét mã QR hoặc chuyển khoản đúng số tiền và nội dung. Hệ thống sẽ tự động cộng số dư sau khi xác nhận thanh toán.</i>',
+    '⚠️ Sai nội dung hoặc sai số tiền → không tự duyệt được.',
+    '🤖 Hệ thống tự động duyệt khi CK đúng nội dung (1-3 phút).',
+    'Không cần liên hệ admin.',
   ].join('\n')
 
   const cancelKeyboard = buildInlineKeyboard([
     [{ text: '❌ Huỷ giao dịch', callback_data: 'dep:cancel' }],
   ])
 
-  // Gộp QR + thông tin chuyển khoản vào một tin nhắn theo giao diện mẫu.
-  await sendPhoto(botToken, chatId, qrUrl, {
-    caption: detailText,
+  await sendMessage(botToken, chatId, detailText, {
     parse_mode: 'HTML',
     reply_markup: cancelKeyboard,
   })
