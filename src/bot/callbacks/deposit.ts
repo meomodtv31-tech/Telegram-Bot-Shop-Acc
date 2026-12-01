@@ -58,7 +58,7 @@ export async function handleDepositMenu(
     '',
     `💡 Tối thiểu: <b>${formatCurrency(minAmount)}</b>`,
     '📝 Gõ /huy để huỷ giao dịch',
-  ].join('\\n')
+  ].join('\n')
 
   // Build grid 2×4 inline keyboard
   const rows: { text: string; callback_data: string }[][] = []
@@ -158,7 +158,7 @@ export async function handleDepositAmount(
         '',
         `✅ Đã tạo yêu cầu nạp <b>${formatCurrency(amount)}</b>.`,
         '👇 Quét mã QR bên dưới để chuyển khoản.',
-      ].join('\\n'),
+      ].join('\n'),
       { parse_mode: 'HTML' }
     )
   }
@@ -190,7 +190,7 @@ export async function handleDepositAmount(
     '⏳ Thời hạn thanh toán: <b>15 phút</b>',
     '',
     '⚠️ <i>Vui lòng quét mã QR hoặc chuyển khoản đúng số tiền và nội dung. Hệ thống sẽ tự động cộng số dư sau khi xác nhận thanh toán.</i>',
-  ].join('\\n')
+  ].join('\n')
 
   const cancelKeyboard = buildInlineKeyboard([
     [{ text: '❌ Huỷ giao dịch', callback_data: 'dep:cancel' }],
@@ -261,7 +261,7 @@ export async function handleDepositCancel(
     `📝 Mã CK: <code>${pendingDeposit.transfer_code}</code>`,
     '',
     '📌 Gõ /start để quay về menu chính.',
-  ].join('\\n')
+  ].join('\n')
 
   await editOrSendMessage(botToken, chatId, messageId, text, {
     parse_mode: 'HTML',
